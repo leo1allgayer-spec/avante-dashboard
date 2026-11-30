@@ -13,6 +13,7 @@ import { useVendas } from "@/hooks/useVendas";
 import { useFechamentosDiarios } from "@/hooks/useFechamentosDiarios";
 import { usePagamentosVariaveis } from "@/hooks/usePagamentosVariaveis";
 import { useClients } from "@/hooks/clients/useGestaoClients";
+import { useAuth } from "@/hooks/useAuth";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +39,12 @@ const PESSOAS_COM_TABELA_CURSOS = ["Lucas Pilger", "Leonardo Allgayer", "Leonard
 const PERCENTUAL_COMISSAO_CURSOS_VENDIDOS = 0.15;
 const DIVISOR_COMISSAO_CURSOS_VENDIDOS = PESSOAS_COM_TABELA_CURSOS.length;
 const PESSOAS_COM_COMISSAO_CLIENTES = ["Nicolas Patizlaff", "Emanoel Bull", "Kauan", "Hiago"];
+const PAGAMENTO_POR_EMAIL: Record<string, string> = {
+  "hiagooleques1505@gmail.com": "Hiago",
+  "zanchikaua7@gmail.com": "Kauan",
+  "anaafontoura06@gmail.com": "Ana",
+  "emanoelbull@gmail.com": "Emanoel Bull",
+};
 const MESES_PT: Record<string, string> = {
   "01": "Janeiro", "02": "Fevereiro", "03": "Março", "04": "Abril",
   "05": "Maio", "06": "Junho", "07": "Julho", "08": "Agosto",
@@ -105,6 +112,8 @@ const filterByPaymentPeriod = (day: number, period: string) => {
 const getDayFromDate = (dataStr: string) => Number(dataStr.split("-")[2] || 0);
 
 const PagamentosPage = () => {
+  const { session, loading: authLoading } = useAuth();
+  const fixedPaymentPerson = PAGAMENTO_POR_EMAIL[(session?.user.email || "").trim().toLowerCase()];
   const { data: vendas = [], isLoading } = useVendas();
   const { data: fechamentos = [] } = useFechamentosDiarios();
   const { data: pagVariaveis = [] } = usePagamentosVariaveis();
@@ -128,7 +137,8 @@ const PagamentosPage = () => {
       supabase.removeChannel(channel);
     };
   }, [queryClient]);
-  const [pessoaFilter, setPessoaFilter] = useState(PESSOAS[0].label);
+  const [manualPessoaFilter, setManualPessoaFilter] = useState(PESSOAS[0].label);
+  const pessoaFilter = fixedPaymentPerson || manualPessoaFilter;
   const defaultMonth = useMemo(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -303,6 +313,8 @@ const PagamentosPage = () => {
     URL.revokeObjectURL(url);
   };
 
+  if (authLoading) return <DashboardLayout title="Pagamentos"><div className="py-12 text-center text-muted-foreground">Carregando pagamentos…</div></DashboardLayout>;
+
   return (
     <DashboardLayout title="Pagamentos">
       <PageTransition>
@@ -329,14 +341,18 @@ const PagamentosPage = () => {
                   </Select>
                 </div>
                 <div className="w-56">
-                  <Select value={pessoaFilter} onValueChange={setPessoaFilter}>
-                    <SelectTrigger><SelectValue placeholder="Filtrar por pessoa" /></SelectTrigger>
-                    <SelectContent>
-                      {PESSOAS.map((p) => (
-                        <SelectItem key={p.label} value={p.label}>{p.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {fixedPaymentPerson ? (
+                    <div className="flex h-10 items-center rounded-md border border-input bg-background px-3 text-sm font-medium" aria-label="Seus pagamentos">Pagamentos de {fixedPaymentPerson}</div>
+                  ) : (
+                    <Select value={pessoaFilter} onValueChange={setManualPessoaFilter}>
+                      <SelectTrigger><SelectValue placeholder="Filtrar por pessoa" /></SelectTrigger>
+                      <SelectContent>
+                        {PESSOAS.map((p) => (
+                          <SelectItem key={p.label} value={p.label}>{p.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
               </div>
             </div>
