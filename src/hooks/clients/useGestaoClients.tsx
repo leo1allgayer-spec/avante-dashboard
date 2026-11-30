@@ -200,6 +200,10 @@ export function useClients(area: ClientArea = "meta_ads") {
       setLoading(false);
       return;
     }
+    const restrictedManager = ({
+      "emanoelbull@gmail.com": "Emanoel",
+      "zanchikaua7@gmail.com": "Kauan",
+    } as Record<string, string>)[(session.user.email || "").trim().toLowerCase()];
     const { data, error } = isSocialOperationUser(session.user.email)
       ? await supabase.rpc("list_social_operation_clients" as never)
       : isClientProfileEditor(session.user)
@@ -213,7 +217,10 @@ export function useClients(area: ClientArea = "meta_ads") {
       toast.error("Erro ao carregar clientes");
       console.error(error);
     } else {
-      setClients((data as unknown as DbClient[]).filter((row) => getClientArea(row.notes) === area && !(row.notes || []).some(note => note.id === "__duplicate_of__")).map(dbToClient));
+      setClients((data as unknown as DbClient[])
+        .filter((row) => getClientArea(row.notes) === area && !(row.notes || []).some(note => note.id === "__duplicate_of__"))
+        .map(dbToClient)
+        .filter((client) => !restrictedManager || client.manager.toLowerCase() === restrictedManager.toLowerCase()));
     }
     setLoading(false);
   }, [session?.user?.id, area]);
