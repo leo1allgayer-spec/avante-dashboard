@@ -325,7 +325,6 @@ export default function BookingPublic({ internalMode = false }: { internalMode?:
         const siblingKey = `${dateStr}|${bucket}`;
         if (sharedBookedExactSet.has(`${dateStr}|${time}`)) continue;
         if (siblingBookedSet.has(siblingKey) && !exceptionSet.has(siblingKey)) continue;
-        if (metaWithInstructor && !instructorCalendar.get(`${dateStr}|${bucket}`)) continue;
         if (shifts.some(item => item.date === dateStr && item.shift === time)) continue;
         const booked = exactCountMap[`${dateStr}|${time}`] || 0;
         shifts.push({ date: dateStr, shift: time, bookedCount: booked, available: booked < Number(slot.max_students || MAX_STUDENTS) });
