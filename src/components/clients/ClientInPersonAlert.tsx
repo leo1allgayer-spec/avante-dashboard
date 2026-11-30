@@ -3,14 +3,22 @@ import { Link } from "react-router-dom";
 import { useClients } from "@/hooks/clients/useGestaoClients";
 import { useMeetings } from "@/hooks/clients/useMeetings";
 import { getClientInPersonStatuses } from "@/lib/clientInPersonMeetings";
+import { useAuth } from "@/hooks/useAuth";
 
 export function ClientInPersonAlert() {
+  const { session } = useAuth();
+  const userEmail = (session?.user.email || "").trim().toLowerCase();
+  const restrictedManager = ({
+    "emanoelbull@gmail.com": "Emanoel",
+    "zanchikaua7@gmail.com": "Kauan",
+  } as Record<string, string>)[userEmail];
   const meta = useClients("meta_ads");
   const google = useClients("google_ads");
   const { meetings, loading } = useMeetings();
   if (meta.loading || google.loading || loading || meta.loadError || google.loadError) return null;
 
-  const clients = [...new Map([...meta.clients, ...google.clients].map((client) => [client.id, client])).values()];
+  const clients = [...new Map([...meta.clients, ...google.clients].map((client) => [client.id, client])).values()]
+    .filter((client) => !restrictedManager || client.manager.toLowerCase() === restrictedManager.toLowerCase());
   const overdueCount = getClientInPersonStatuses(clients, meetings).filter((item) => item.overdue).length;
   if (!overdueCount) return null;
 
