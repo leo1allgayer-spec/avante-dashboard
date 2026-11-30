@@ -72,9 +72,11 @@ const normalizeManagerKey = (value?: string | null) => {
   return "legacy";
 };
 
-const clientCommissionPercent = (manager: string | undefined, recipient: string) => {
+const clientCommissionPercent = (manager: string | undefined, recipient: string, clientName?: string) => {
   const managerKey = normalizeManagerKey(manager);
   const recipientKey = normalizeManagerKey(recipient);
+  const clientKey = (clientName || "").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+  if (clientKey === "novaeracosmetico") return recipientKey === "nicolas" || recipientKey === "hiago" ? 0.5 : 0;
   if (managerKey === "kauan" || managerKey === "emanoel") {
     if (managerKey === recipientKey) return 0.5;
     return recipientKey === "nicolas" || recipientKey === "hiago" ? 0.25 : 0;
@@ -248,8 +250,8 @@ const PagamentosPage = () => {
       diaPagamento: client.paymentDate,
       statusPagamento: client.paymentStatus,
       comissaoTotal: Number(client.commissionValue || 0),
-      percentual: clientCommissionPercent(client.manager, pessoaFilter),
-      comissaoIndividual: Number((Number(client.commissionValue || 0) * clientCommissionPercent(client.manager, pessoaFilter)).toFixed(2)),
+      percentual: clientCommissionPercent(client.manager, pessoaFilter, client.name),
+      comissaoIndividual: Number((Number(client.commissionValue || 0) * clientCommissionPercent(client.manager, pessoaFilter, client.name)).toFixed(2)),
     }))
     .filter((client) => client.percentual > 0)
     .sort((a, b) => a.cliente.localeCompare(b.cliente, "pt-BR")), [clients, filterDiaPagamento, pessoaFilter]);
