@@ -40,6 +40,10 @@ type SortKey = "name" | "retention" | "paymentDate" | "lastAccountUpdate" | "las
 export function ClientTable({ clients, onClientClick, onUpdateClient, onDeleteClient, onAddClient, onlyStatus, title, hideContractValues = false, hideContractAmounts = false, summaryOnly = false, allowAddClient = false, managerOptions = MANAGERS }: ClientTableProps) {
   const { session } = useAuth();
   const userEmail = (session?.user.email || "").trim().toLowerCase();
+  const lockedManager = ({
+    "emanoelbull@gmail.com": "Emanoel",
+    "zanchikaua7@gmail.com": "Kauan",
+  } as Record<string, string>)[userEmail];
   const hideInternalFinancial = userEmail === "emanoelbull@gmail.com";
   const canViewMetaBalance = META_BALANCE_SUMMARY_VIEWERS.has(userEmail) || (!summaryOnly && META_BALANCE_MANAGERS.has(userEmail));
   const metaBalances = useQuery({
@@ -68,7 +72,7 @@ export function ClientTable({ clients, onClientClick, onUpdateClient, onDeleteCl
       const matchesSearch =
         c.name.toLowerCase().includes(search.toLowerCase()) ||
         c.instagram.toLowerCase().includes(search.toLowerCase());
-      const matchesManager = filterManager === "all" || c.manager === filterManager;
+      const matchesManager = lockedManager ? c.manager.toLowerCase() === lockedManager.toLowerCase() : (filterManager === "all" || c.manager === filterManager);
       const matchesStatus = onlyStatus ? c.status === onlyStatus : (filterStatus === "all" || c.status === filterStatus);
       const matchesPayment = filterPayment === "all" || c.paymentDate === Number(filterPayment);
       if (!matchesSearch || !matchesManager || !matchesStatus || !matchesPayment) return false;
@@ -117,7 +121,7 @@ export function ClientTable({ clients, onClientClick, onUpdateClient, onDeleteCl
     });
 
     return result;
-  }, [clients, search, filterManager, filterStatus, filterAlert, filterPayment, sortKey, sortAsc]);
+  }, [clients, search, filterManager, filterStatus, filterAlert, filterPayment, sortKey, sortAsc, lockedManager]);
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) setSortAsc(!sortAsc);
@@ -216,7 +220,7 @@ export function ClientTable({ clients, onClientClick, onUpdateClient, onDeleteCl
             className="pl-9 bg-card border-border"
           />
         </div>
-        <Select value={filterManager} onValueChange={setFilterManager}>
+        {!lockedManager && <Select value={filterManager} onValueChange={setFilterManager}>
           <SelectTrigger className="w-full bg-card border-border">
             <SelectValue placeholder="Gestor" />
           </SelectTrigger>
@@ -226,7 +230,7 @@ export function ClientTable({ clients, onClientClick, onUpdateClient, onDeleteCl
               <SelectItem key={m} value={m}>{m}</SelectItem>
             ))}
           </SelectContent>
-        </Select>
+        </Select>}
         {!onlyStatus && (
           <Select value={filterStatus} onValueChange={setFilterStatus}>
             <SelectTrigger className="w-full bg-card border-border">
