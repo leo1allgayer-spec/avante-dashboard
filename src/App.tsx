@@ -145,7 +145,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   if (location.pathname === "/nps-clientes" && !canAccessClientContracts(session.user.email)) return <Navigate to="/gestao-clientes" replace />;
   if (isClientSummaryUser(session.user)) {
     if (location.pathname === "/gestao-clientes") return isClientProfileEditor(session.user) || hasFullClientManagementAccess(session.user.email) ? <ClientsPage /> : <ClientSummaryPage />;
-    if (location.pathname !== "/agenda-geral" && location.pathname !== "/agenda-relatorios-presenciais" && location.pathname !== "/gestor-tarefas" && !(canAccessSupportSchedule(session.user) && location.pathname === "/agenda-suporte")) return <Navigate to="/gestao-clientes" replace />;
+    if (location.pathname !== "/agenda-geral" && location.pathname !== "/agenda-relatorios-presenciais" && location.pathname !== "/gestor-tarefas" && !(session.user.email?.trim().toLowerCase() === "emanoelbull@gmail.com" && location.pathname === "/pagamentos") && !(canAccessSupportSchedule(session.user) && location.pathname === "/agenda-suporte")) return <Navigate to="/gestao-clientes" replace />;
   }
   if (isGoogleTasksOnlyUser(session.user.email) && !isGoogleManagerPath(location.pathname)) {
     return <Navigate to={GOOGLE_TASKS_ONLY_PATH} replace />;
