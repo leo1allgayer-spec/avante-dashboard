@@ -27,6 +27,8 @@ const PESSOAS = [
   { label: "Lucas Pilger", match: ["lucas"] },
   { label: "Nicolas Patizlaff", match: ["nicolas"] },
   { label: "Emanoel Bull", match: ["emanoel"] },
+  { label: "Kauan", match: ["kauan", "kaua"] },
+  { label: "Hiago", match: ["hiago"] },
   { label: "Leonardo Webster", match: ["webster", "leonardo webster"] },
   { label: "Leonardo Allgayer", match: ["leo", "léo"] },
   { label: "Ana", match: [] },
@@ -35,8 +37,7 @@ const PESSOAS = [
 const PESSOAS_COM_TABELA_CURSOS = ["Lucas Pilger", "Leonardo Allgayer", "Leonardo Webster"];
 const PERCENTUAL_COMISSAO_CURSOS_VENDIDOS = 0.15;
 const DIVISOR_COMISSAO_CURSOS_VENDIDOS = PESSOAS_COM_TABELA_CURSOS.length;
-const PESSOAS_COM_COMISSAO_CLIENTES = ["Nicolas Patizlaff", "Emanoel Bull"];
-const DIVISOR_COMISSAO_CLIENTES = PESSOAS_COM_COMISSAO_CLIENTES.length;
+const PESSOAS_COM_COMISSAO_CLIENTES = ["Nicolas Patizlaff", "Emanoel Bull", "Kauan", "Hiago"];
 const MESES_PT: Record<string, string> = {
   "01": "Janeiro", "02": "Fevereiro", "03": "Março", "04": "Abril",
   "05": "Maio", "06": "Junho", "07": "Julho", "08": "Agosto",
@@ -60,6 +61,28 @@ const getMonthLabel = (key: string) => {
 const matchPessoa = (vendedor: string, matchTerms: string[]) => {
   const v = vendedor.trim().toLowerCase();
   return matchTerms.some((term) => v.startsWith(term));
+};
+
+const normalizeManagerKey = (value?: string | null) => {
+  const normalized = (value || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (normalized.startsWith("kaua")) return "kauan";
+  if (normalized.startsWith("emanoel")) return "emanoel";
+  if (normalized.startsWith("hiago")) return "hiago";
+  if (normalized.startsWith("nicolas")) return "nicolas";
+  return "legacy";
+};
+
+const clientCommissionPercent = (manager: string | undefined, recipient: string) => {
+  const managerKey = normalizeManagerKey(manager);
+  const recipientKey = normalizeManagerKey(recipient);
+  if (managerKey === "kauan" || managerKey === "emanoel") {
+    if (managerKey === recipientKey) return 0.5;
+    return recipientKey === "nicolas" || recipientKey === "hiago" ? 0.25 : 0;
+  }
+  if (managerKey === "hiago") return recipientKey === "hiago" ? 0.75 : recipientKey === "nicolas" ? 0.25 : 0;
+  if (managerKey === "nicolas") return recipientKey === "nicolas" ? 1 : 0;
+  // Mantém a divisão antiga para clientes que continuam com outro gestor.
+  return recipientKey === "nicolas" || recipientKey === "emanoel" ? 0.5 : 0;
 };
 
 
@@ -225,9 +248,11 @@ const PagamentosPage = () => {
       diaPagamento: client.paymentDate,
       statusPagamento: client.paymentStatus,
       comissaoTotal: Number(client.commissionValue || 0),
-      comissaoIndividual: Number((Number(client.commissionValue || 0) / DIVISOR_COMISSAO_CLIENTES).toFixed(2)),
+      percentual: clientCommissionPercent(client.manager, pessoaFilter),
+      comissaoIndividual: Number((Number(client.commissionValue || 0) * clientCommissionPercent(client.manager, pessoaFilter)).toFixed(2)),
     }))
-    .sort((a, b) => a.cliente.localeCompare(b.cliente, "pt-BR")), [clients, filterDiaPagamento]);
+    .filter((client) => client.percentual > 0)
+    .sort((a, b) => a.cliente.localeCompare(b.cliente, "pt-BR")), [clients, filterDiaPagamento, pessoaFilter]);
 
   const showClientCommissions = PESSOAS_COM_COMISSAO_CLIENTES.includes(pessoaFilter);
   const totalClientCommission = showClientCommissions
@@ -240,7 +265,7 @@ const PagamentosPage = () => {
     const rows: ExportRow[] = [
       ...vendasCursos.map((sale) => ({ categoria: "Comissão de Vendas", data: formatDate(sale.data), nome: sale.cliente, detalhe: sale.produto, valorBase: sale.valor_liquido, valorPagamento: sale.comissao })),
       ...pendingCommissions.map(balance=>({categoria:'Comissão de Vendas a Pagar',data:formatDate(balance.items[0].data),nome:balance.items[0].cliente,detalhe:balance.items.map(sale=>saleCourseDisplayName(sale.servico||sale.produto)).join(' / '),valorBase:balance.net,valorPagamento:balance.individual})),
-      ...(showClientCommissions ? clientCommissions.map((client) => ({ categoria: "Comissão dos Clientes", data: "Dia " + (client.diaPagamento || "—"), nome: client.cliente, detalhe: "Gestor: " + (client.gestor || "—") + " · Status: " + client.statusPagamento, valorBase: client.comissaoTotal, valorPagamento: client.comissaoIndividual })) : []),
+      ...(showClientCommissions ? clientCommissions.map((client) => ({ categoria: "Comissão dos Clientes", data: "Dia " + (client.diaPagamento || "—"), nome: client.cliente, detalhe: "Gestor: " + (client.gestor || "—") + " · Participação: " + Math.round(client.percentual * 100) + "% · Status: " + client.statusPagamento, valorBase: client.comissaoTotal, valorPagamento: client.comissaoIndividual })) : []),
       ...filteredVariablePayments.map((payment) => ({ categoria: "Pagamentos Variáveis", data: "Dia " + payment.dia_pagamento, nome: payment.cliente, detalhe: payment.tipo === "servico" ? "Serviço" : "Cliente", valorBase: payment.valor, valorPagamento: payment.valor })),
     ];
     if (rows.length === 0) return;
@@ -468,15 +493,15 @@ const PagamentosPage = () => {
                 ) : (
                   <>
                     <div className="flex flex-wrap items-center justify-end gap-4 border-b border-border/30 bg-muted/30 px-4 py-2 text-xs">
-                      <span>Comissão individual: <span className="font-semibold text-emerald-400">{formatBRL(totalClientCommission)}</span></span>
-                      <span>Divisão: <span className="font-semibold">comissão cadastrada / {DIVISOR_COMISSAO_CLIENTES}</span></span>
+                      <span>Comissão para {pessoaFilter}: <span className="font-semibold text-emerald-400">{formatBRL(totalClientCommission)}</span></span>
+                      <span>Percentual definido conforme o gestor responsável do cliente.</span>
                     </div>
                     <Table>
-                      <TableHeader><TableRow><TableHead>Cliente</TableHead><TableHead>Gestor</TableHead><TableHead>Dia do pagamento</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Comissão cadastrada</TableHead><TableHead className="text-right">Comissão individual (÷ 2)</TableHead></TableRow></TableHeader>
+                      <TableHeader><TableRow><TableHead>Cliente</TableHead><TableHead>Gestor</TableHead><TableHead>Dia do pagamento</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Comissão cadastrada</TableHead><TableHead className="text-right">Parte de {pessoaFilter}</TableHead></TableRow></TableHeader>
                       <TableBody>{clientCommissions.map((client) => (
                         <TableRow key={client.id}>
                           <TableCell className="text-sm font-medium">{client.cliente}</TableCell>
-                          <TableCell className="text-sm">{client.gestor || "—"}</TableCell>
+                          <TableCell className="text-sm">{client.gestor || "—"} <span className="text-muted-foreground">({Math.round(client.percentual * 100)}%)</span></TableCell>
                           <TableCell className="text-sm">Dia {client.diaPagamento || "—"}</TableCell>
                           <TableCell className="text-sm capitalize">{client.statusPagamento}</TableCell>
                           <TableCell className="text-right text-sm font-semibold">{formatBRL(client.comissaoTotal)}</TableCell>
