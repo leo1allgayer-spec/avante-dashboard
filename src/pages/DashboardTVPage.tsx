@@ -198,18 +198,24 @@ const DashboardTVPage = () => {
   const meetingRate = (value: number | null | undefined) => value == null ? '—' : `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
   const rangeAttendance = meetingTotals.scheduled > 0 ? meetingTotals.held / meetingTotals.scheduled * 100 : null;
   const rangeCancellation = selectedCommercialMeetings.length > 0 ? selectedCommercialMeetings.filter(m => m.status === 'cancelled').length / selectedCommercialMeetings.length * 100 : null;
+  const closedMeetings = selectedCommercialMeetings.filter(m => m.status === 'completed' && (m.closingStatus === 'closed' || m.hasClosed || m.closingStatus === 'not_closed'));
+  const meetingClosingRate = closedMeetings.length > 0
+    ? closedMeetings.filter(m => m.closingStatus === 'closed' || m.hasClosed).length / closedMeetings.length * 100
+    : null;
   const tvMeetingRates = period === 'month' ? [
     ['Agendamento', meetingRate(monthlyMeetingTotals.schedulingRate)],
     ['Comparecimento', meetingRate(monthlyMeetingTotals.attendanceRate)],
     ['Faltas', meetingRate(monthlyMeetingTotals.noShowRate)],
     ['Cancelamento', meetingRate(monthlyMeetingTotals.cancellationRate)],
     ['Reagendamento', meetingRate(monthlyMeetingTotals.reschedulingRate)],
+    ['Fechamento', meetingRate(meetingClosingRate)],
   ] : [
     ['Agendamento', '—'],
     ['Comparecimento', meetingRate(rangeAttendance)],
     ['Faltas', '—'],
     ['Cancelamento', meetingRate(rangeCancellation)],
     ['Reagendamento', '—'],
+    ['Fechamento', meetingRate(meetingClosingRate)],
   ];
   const scheduledGoal = meetingSettings.scheduledGoal ?? meetingMetrics.data?.scheduling_goal ?? 0;
   const heldGoal = meetingSettings.heldGoal ?? 0;
