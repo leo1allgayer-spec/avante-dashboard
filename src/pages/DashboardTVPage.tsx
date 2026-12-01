@@ -194,6 +194,23 @@ const DashboardTVPage = () => {
   const selectedMeetings = meetings.filter(m => dateInRange(m.date,rangeStart,rangeEnd));
   const selectedMeetingCounts = agendaActivityCounts(selectedMeetings.map(m=>({...m,meetingType:m.meetingType==='reuniao_vendas'?'reuniao':m.meetingType})), '');
   const meetingTotals = period==='month' && meetingSettings.mode==='manual' ? monthlyMeetingTotals : {scheduled:selectedMeetingCounts.meetingsScheduled,held:selectedMeetingCounts.meetingsHeld};
+  const selectedCommercialMeetings = [...new Map(selectedMeetings.filter(m => (m.agendaCategory || 'reunioes') === 'reunioes' && ['reuniao','reunião','reuniao_vendas'].includes((m.meetingType || 'reuniao').toLocaleLowerCase('pt-BR'))).map(m => [m.externalId || m.id, m])).values()];
+  const meetingRate = (value: number | null | undefined) => value == null ? '—' : `${value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+  const rangeAttendance = meetingTotals.scheduled > 0 ? meetingTotals.held / meetingTotals.scheduled * 100 : null;
+  const rangeCancellation = selectedCommercialMeetings.length > 0 ? selectedCommercialMeetings.filter(m => m.status === 'cancelled').length / selectedCommercialMeetings.length * 100 : null;
+  const tvMeetingRates = period === 'month' ? [
+    ['Agendamento', meetingRate(monthlyMeetingTotals.schedulingRate)],
+    ['Comparecimento', meetingRate(monthlyMeetingTotals.attendanceRate)],
+    ['Faltas', meetingRate(monthlyMeetingTotals.noShowRate)],
+    ['Cancelamento', meetingRate(monthlyMeetingTotals.cancellationRate)],
+    ['Reagendamento', meetingRate(monthlyMeetingTotals.reschedulingRate)],
+  ] : [
+    ['Agendamento', '—'],
+    ['Comparecimento', meetingRate(rangeAttendance)],
+    ['Faltas', '—'],
+    ['Cancelamento', meetingRate(rangeCancellation)],
+    ['Reagendamento', '—'],
+  ];
   const scheduledGoal = meetingSettings.scheduledGoal ?? meetingMetrics.data?.scheduling_goal ?? 0;
   const heldGoal = meetingSettings.heldGoal ?? 0;
   const costPerMeeting = (quantity: number) => quantity > 0 && !meetingInvestment.isError && meetingInvestment.data?.investment != null
@@ -383,7 +400,7 @@ const DashboardTVPage = () => {
             <p className="mt-1 text-[10px] text-slate-400">{rangeStart.split('-').reverse().slice(0,2).join('/')} a {rangeEnd.split('-').reverse().slice(0,2).join('/')} · {period==='week'?'últimos 7 dias':period==='fortnight'?'últimos 15 dias':range.label.toLowerCase()}{periodAdsLoading?' · Atualizando…':periodAdsError?' · Anúncios indisponíveis':''}</p>
           </div>
         </div>
-        <div className="grid min-w-0 grid-cols-[3.4fr_1fr_1fr] gap-3 mx-3 flex-1">
+        <div className="grid min-w-0 grid-cols-[3.4fr_1fr_1fr_1.6fr] gap-3 mx-3 flex-1">
           <div className="rounded-xl px-3 py-2" style={cardStyle}>
             <p className="text-xs text-slate-300 mb-1">Ligações · CRM <span className="text-[10px]">(atendidas: conversa ≥ 10s)</span><TVHideButton id="calls" label="ligações do CRM"/></p>
             <TVSecret id="calls">
@@ -431,6 +448,15 @@ const DashboardTVPage = () => {
               </TVSecret>
             </div>
           ))}
+          <div className="rounded-xl px-3 py-2" style={cardStyle}>
+            <p className="text-xs text-slate-300 mb-1">Taxas das reuniões · {period === 'month' ? 'mês' : range.label}<TVHideButton id="meeting-rates" label="taxas das reuniões"/></p>
+            <TVSecret id="meeting-rates">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[10px] leading-[15px]">
+                {tvMeetingRates.map(([label, value]) => <div key={label} className="flex min-w-0 items-center justify-between gap-1"><span className="truncate text-slate-300">{label}</span><strong className="shrink-0 tabular-nums text-white">{value}</strong></div>)}
+              </div>
+              <p className="mt-1 text-[9px] leading-tight text-slate-400">Realizadas ÷ marcadas · sem base aparece —</p>
+            </TVSecret>
+          </div>
         </div>
         <div className="w-28 shrink-0 text-[10px] leading-4 text-slate-400 capitalize text-right mt-2"><p>{dateStr}</p><TVRestoreButton/></div>
       </motion.div>
