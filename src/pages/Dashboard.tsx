@@ -12,6 +12,9 @@ import { useSyncSheets } from "@/hooks/useSyncSheets";
 import { useMetaAds } from "@/hooks/useMetaAds";
 import { useSurveyResponseCount } from "@/hooks/useSurveyInsights";
 import { useCrmMql } from "@/hooks/useCrmMql";
+import { useMeetings } from "@/hooks/clients/useMeetings";
+import { useMeetingMonthlyMetrics } from "@/hooks/clients/useMeetingMetrics";
+import { defaultMeetingAnalytics, meetingAnalytics } from "@/lib/meetingAnalytics";
 import { COURSE_PRODUCTS, SERVICE_CATEGORIES, SERVICE_OPTIONS, canonicalizeSaleCategory, isCourseCategory } from "@/constants/serviceCategories";
 import DashboardLayout from "@/components/DashboardLayout";
 import DateFilterBar from "@/components/DateFilterBar";
@@ -131,6 +134,16 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const openMonthlyReceivables = () => navigate("/vendas?status=pendente&escopo=todos#a-receber");
   const filter = useDateFilter();
+  const meetingMonth = filter.range.start.slice(0, 7);
+  const { meetings, loading: meetingsLoading } = useMeetings();
+  const { data: meetingMetrics, isLoading: meetingMetricsLoading } = useMeetingMonthlyMetrics(meetingMonth);
+  const meetingRates = useMemo(() => {
+    const settings = { ...defaultMeetingAnalytics, ...meetingMetrics?.analytics };
+    return meetingAnalytics(meetings, meetingMonth, settings, {
+      meetings_scheduled: meetingMetrics?.meetings_scheduled || 0,
+      meetings_held: meetingMetrics?.meetings_held || 0,
+    });
+  }, [meetings, meetingMonth, meetingMetrics]);
   // Force month mode - no day/week switching on Visão Geral
   const summary = useBusinessSummary(filter);
   const {
@@ -830,6 +843,34 @@ const Dashboard = () => {
               </p>
             </motion.div>
           </div>
+
+          <section className="rounded-2xl p-4 sm:p-5 dashboard-card">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">Taxas das reuniões</h2>
+                <p className="mt-1 text-xs text-muted-foreground">{new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(new Date(`${meetingMonth}-15T12:00:00`))} · Agenda Closer</p>
+              </div>
+              {(meetingsLoading || meetingMetricsLoading) && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+              {[
+                ["Agendamento", meetingRates.schedulingRate, "Marcadas ÷ leads trabalhados"],
+                ["Comparecimento", meetingRates.attendanceRate, "Realizadas ÷ marcadas"],
+                ["Não comparecimento", meetingRates.noShowRate, "Faltas ÷ marcadas"],
+                ["Cancelamento", meetingRates.cancellationRate, "Canceladas ÷ marcadas"],
+                ["Reagendamento", meetingRates.reschedulingRate, "Reagendadas ÷ marcadas"],
+              ].map(([label, value, formula]) => (
+                <div key={label} className="rounded-xl border border-border/70 bg-background/40 p-3">
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                  <p className="mt-2 text-xl font-bold tabular-nums text-foreground">
+                    {value == null ? "—" : `${Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}
+                  </p>
+                  <p className="mt-1 text-[10px] leading-tight text-muted-foreground">{formula}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-[10px] text-muted-foreground">As taxas de falta e reagendamento aparecem quando esses dados forem informados em Métricas de Reuniões. “—” indica que falta base para calcular.</p>
+          </section>
 
           {/* ROW 3: Charts */}
           <div className="grid gap-3 sm:gap-5 grid-cols-1 lg:grid-cols-2">
