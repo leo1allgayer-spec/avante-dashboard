@@ -136,7 +136,10 @@ Deno.serve(async (req) => {
 
     const active = ((data || []) as Booking[]).filter(booking=>isInstructorCourse(booking)&&isActiveBooking(booking));
     const deliveries=[];
-    for (const [recipientName,recipientPhone] of [['Nicolas','5551998119283'],['Henrique','555197152836']]) {
+    const {data:hiago}=await supabase.from('team_members').select('phone').eq('name','Hiago').order('created_at',{ascending:true}).limit(1).maybeSingle();
+    const recipients:Array<[string,string]>=[['Nicolas','5551998119283'],['Henrique','555197152836'],['Hiago',String(hiago?.phone||'').trim()]];
+    for (const [recipientName,recipientPhone] of recipients) {
+      if(!recipientPhone)continue;
       const teacherBookings=active.filter(booking=>booking.instructor===recipientName);
       const groups=[
         {label:'Meta Ads',bookings:teacherBookings.filter(isMetaCourse)},
