@@ -16,7 +16,11 @@ export async function sendCourseInstructorChange(req:Request,db:any,body:any,del
   return json({sent:false,reason:'Esta troca foi substituída ou a turma foi encerrada. Nenhum aviso antigo foi enviado.'});
  }
  const phones:Record<string,string>={Nicolas:'5551998119283',Henrique:'555197152836'};
- const phone=phones[change.new_instructor];
+ let phone=phones[change.new_instructor];
+ if(change.new_instructor==='Hiago'){
+  const {data:member}=await db.from('team_members').select('phone').eq('name','Hiago').order('created_at',{ascending:true}).limit(1).maybeSingle();
+  phone=String(member?.phone||'').trim();
+ }
  if(!phone)return json({error:'Professor sem WhatsApp configurado.'},400);
  const {data:claim,error:claimError}=await db.from('course_instructor_changes').update({status:'processing',error_message:null}).eq('id',change.id).eq('status','pending').select('id').maybeSingle();
  if(claimError)return json({error:'Não foi possível reservar o aviso.'},500);
