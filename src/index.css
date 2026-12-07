@@ -277,3 +277,11 @@ html.lenis, html.lenis body {
 .course-student-edit input[type="date"] { color-scheme: light; min-width: 0; }
 .dark .course-student-edit input[type="date"] { color-scheme: dark; }
 .course-student-edit input::-webkit-calendar-picker-indicator { opacity: 1; cursor: pointer; }
+
+/* Keep the native clock button visible on dark support schedule inputs. */
+.support-availability-editor input[type="time"] { color-scheme: dark; }
+.support-availability-editor input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: brightness(0) invert(1) !important;
+  opacity: 1 !important;
+  cursor: pointer;
+}
