@@ -103,7 +103,7 @@ export default function AdminBookings() {
   const { blockedDates, loading: blockedLoading, blockDate, unblockDate, isDateBlocked, getBlocksForDate } = useBlockedDates();
   const { bookings, loading: bookingsLoading, updateBooking, deleteBooking, refetch: refetchBookings } = useCourseBookings();
   const [availabilityInstructor,setAvailabilityInstructor]=useState(isHenrique?"Henrique":"Nicolas");
-  const weekdayCourses = availabilityInstructor === "Henrique" ? COURSES.filter(course => ["Curso Meta Ads", "Curso Meta Ads Avançado", "Curso Meta Ads Online", "Curso Google Ads"].includes(course)) : COURSES;
+  const weekdayCourses = availabilityInstructor === "Nicolas" ? COURSES : COURSES.filter(course => ["Curso Meta Ads", "Curso Meta Ads Avançado", "Curso Meta Ads Online", ...(availabilityInstructor === "Henrique" ? ["Curso Google Ads"] : [])].includes(course));
   const [availabilityMonth, setAvailabilityMonth] = useState(() => format(new Date(), 'yyyy-MM'));
   const { loading: disabledLoading, saving: availabilitySaving, toggleDay, isDayDisabled, isShiftDisabled: isShiftOnlyDisabled, isMeetingConflict } = useCourseWeekAvailability(availabilityMonth,availabilityInstructor);
   const [availabilityWeek, setAvailabilityWeek] = useState(() => monthWeeks(format(new Date(), 'yyyy-MM')).findIndex(week => week.some(date => format(date, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd'))));
@@ -655,10 +655,10 @@ export default function AdminBookings() {
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Escolha o professor, mês e semana. Nos cursos de Meta, Nicolas tem prioridade e os alunos da mesma turma ficam com o mesmo professor. O Curso em Turma fica vinculado apenas ao Nicolas. Desativar um horário não cancela nem troca professores de cursos já marcados.
+                  Escolha o professor, mês e semana. Nos cursos de Meta, os alunos da mesma turma ficam com o mesmo professor. Hiago pode ser configurado para os cursos de Meta Ads. O Curso em Turma e os horários extras continuam vinculados apenas ao Nicolas. Desativar um horário não cancela nem troca professores de cursos já marcados.
                 </p>
                 <div className="flex flex-wrap gap-4 mb-5">
-                  <label className="space-y-2 text-sm">Professor<Select value={availabilityInstructor} onValueChange={setAvailabilityInstructor} disabled={isHenrique}><SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Nicolas">Nicolas</SelectItem><SelectItem value="Henrique">Henrique</SelectItem></SelectContent></Select></label>
+                  <label className="space-y-2 text-sm">Professor<Select value={availabilityInstructor} onValueChange={setAvailabilityInstructor} disabled={isHenrique}><SelectTrigger className="w-[200px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Nicolas">Nicolas</SelectItem><SelectItem value="Henrique">Henrique</SelectItem><SelectItem value="Hiago">Hiago</SelectItem></SelectContent></Select></label>
                   <div className="space-y-2 text-sm"><span>Mês</span><MonthYearSelect label="Mês da disponibilidade" value={availabilityMonth} onChange={value => { setAvailabilityMonth(value); setAvailabilityWeek(0); }} /></div>
                   <label className="space-y-2 text-sm">Semana
                     <Select value={String(Math.min(availabilityWeek, availabilityWeeks.length - 1))} onValueChange={value => setAvailabilityWeek(Number(value))}>
