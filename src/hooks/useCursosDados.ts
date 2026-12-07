@@ -37,14 +37,16 @@ export const getCourseInstructor = (courseName?: string | null, fallback = "") =
   const hasMetaAssignment = key.includes("meta ads");
   const allowsHenrique = hasMetaAssignment || key.includes("google ads");
   if (allowsHenrique && (fallback === "Nicolas" || fallback === "Henrique")) return fallback;
+  if (hasMetaAssignment && fallback === "Hiago") return fallback;
   if (key.includes("google ads")) return "Henrique";
   return "Nicolas";
 };
 
-export const getCourseInstructorOptions = (courseName?: string | null) =>
-  /meta ads|google ads/.test(normalizeCourseKey(courseName || ""))
-    ? ["Nicolas", "Henrique"]
-    : ["Nicolas"];
+export const getCourseInstructorOptions = (courseName?: string | null) => {
+  const key = normalizeCourseKey(courseName || "");
+  if (key.includes("meta ads")) return ["Nicolas", "Henrique", "Hiago"];
+  return key.includes("google ads") ? ["Nicolas", "Henrique"] : ["Nicolas"];
+};
 
 export function useCursosDados() {
   const { data: sales = [], isLoading: salesLoading } = useVendas();
@@ -76,9 +78,9 @@ export function useCursosDados() {
             booking.date === curso.data &&
             normalizeCourseKey(canonicalizeCourseName(booking.course_name)) === courseKey &&
             normalizeCourseKey(booking.student_name) === studentKey &&
-            (booking.instructor === "Nicolas" || booking.instructor === "Henrique")
+            (booking.instructor === "Nicolas" || booking.instructor === "Henrique" || booking.instructor === "Hiago")
           );
-          const storedInstructor = curso.instrutor === "Nicolas" || curso.instrutor === "Henrique" ? curso.instrutor : "";
+          const storedInstructor = curso.instrutor === "Nicolas" || curso.instrutor === "Henrique" || curso.instrutor === "Hiago" ? curso.instrutor : "";
           return getCourseInstructor(curso.tipo_curso, assignedBooking?.instructor || storedInstructor);
         })(),
         tipo_curso: canonicalizeCourseName(curso.tipo_curso),
